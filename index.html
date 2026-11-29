@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jobfolio</title>
+<meta name="theme-color" content="#15121a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>(function(){var d=document.documentElement,o='';try{o=sessionStorage.getItem('jf.view')||''}catch(e){}var m=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||innerWidth<900;var a=m?'mobile':'pc',v=(o==='mobile'||o==='pc')?o:a;d.dataset.view=v;if(v==='pc'&&a==='mobile'){document.querySelector('meta[name=viewport]').setAttribute('content','width=1280')}})()</script>
+<script>try{var u=JSON.parse(localStorage.getItem('jobtrack.ui.v1')||'{}');document.documentElement.dataset.theme=u.theme||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="auth" class="auth" hidden>
+  <form id="authForm" class="auth-box" autocomplete="on">
+    <img src="logo.jpg" alt="" width="44" height="44">
+    <h1>JOBFOLIO</h1>
+    <p id="authMsg" class="hint">Sign in to sync your job inbox across your phone and laptop.</p>
+    <input id="authEmail" type="email" placeholder="Email" autocomplete="username" required>
+    <input id="authPass" type="password" placeholder="Password (8+ characters)" autocomplete="current-password" minlength="8" required>
+    <button class="btn primary" type="submit" id="authGo">Sign in</button>
+    <button class="btn" type="button" id="authAlt">Create account</button>
+  </form>
+</div>
+<div id="saved" class="saved" hidden><div><span data-ico="check"></span><b>Saved to your Inbox</b><small id="savedSub"></small></div></div>
+<div class="app">
+<nav class="nav" id="nav" aria-label="Main">
+  <div class="nav-brand"><img src="logo.jpg" alt="" width="28" height="28"><span>Jobfolio</span></div>
+  <label class="nav-search"><span data-ico="search"></span><input id="gq" placeholder="Search jobs…" autocomplete="off"><kbd>/</kbd></label>
+  <div class="nav-group">Menu</div>
+  <button data-act="page" data-page="home"><span class="nv-ic" data-ico="home"></span><span class="nv-l">Home</span></button>
+  <button data-act="secs" data-sec="inbox"><span class="nv-ic" data-ico="inbox"></span><span class="nv-l">Inbox</span><b class="nv-n" data-n="inbox"></b></button>
+  <button data-act="secs" data-sec="tracking"><span class="nv-ic" data-ico="track"></span><span class="nv-l">Tracking</span><b class="nv-n" data-n="tracking"></b></button>
+  <button data-act="secs" data-sec="archive"><span class="nv-ic" data-ico="archive"></span><span class="nv-l">Archive</span><b class="nv-n" data-n="archive"></b></button>
+  <button data-act="page" data-page="insights"><span class="nv-ic" data-ico="chart"></span><span class="nv-l">Insights</span></button>
+  <div class="nav-group pc-only">Tools</div>
+  <button class="pc-only" data-act="goto-followups"><span class="nv-ic" data-ico="cal"></span><span class="nv-l">Follow-ups</span><b class="nv-n" id="navDue"></b></button>
+  <button class="pc-only" data-act="export-csv"><span class="nv-ic" data-ico="download"></span><span class="nv-l">Export CSV</span></button>
+  <button class="pc-only" data-act="settings-open"><span class="nv-ic" data-ico="gear"></span><span class="nv-l">Settings</span></button>
+  <div class="nav-card" id="navCard"></div>
+</nav>
+<div class="main-col">
+<header class="top">
+  <div class="top-in">
+    <div class="brand"><img src="logo.jpg" alt="" class="logo-img" width="30" height="30"><span>Jobfolio</span><span class="cdot" id="cloudDot" hidden></span></div>
+    <div class="crumb"><span>Jobfolio</span><i>›</i><h1 class="page-title" id="pageTitle">Home</h1></div>
+    <nav class="top-actions">
+      <span class="datepill" id="datePill"></span>
+      <button class="tbtn" data-act="sync" id="btnSync"><span data-ico="refresh"></span><span id="syncLabel">Sync</span></button>
+      <button class="tbtn add" data-act="add-open"><span data-ico="plus"></span>Add job</button>
+      <button class="icon-btn gear" data-act="settings-open" aria-label="Settings"><span data-ico="gear"></span></button>
+      <span id="avSlot" class="pc-only"></span>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="pcHome" class="page pchome" hidden></section>
+  <section id="pageHome" class="page home" hidden>
+    <div class="home-grid">
+      <div class="home-left"><div id="hero" class="hero"></div></div>
+      <div class="home-right">
+        <div id="metrics" class="metrics"></div>
+        <div id="banner"></div>
+        <div class="panelbox"><h3>Needs your attention</h3><div id="needs"></div></div>
+        <div class="panelbox"><h3>Recent activity</h3><div id="activity"></div></div>
+      </div>
+    </div>
+  </section>
+  <div id="layout" class="layout" hidden>
+    <section class="list-col">
+      <div class="toolbar">
+        <label class="search"><span data-ico="search"></span><input id="q" type="search" placeholder="Search company, role, recruiter, skills  ( / )" autocomplete="off"></label>
+        <button class="tbtn" data-act="filters-toggle" id="btnFilters">Filters</button>
+        <div class="seg" id="viewSeg">
+          <button data-act="view" data-view="list">List</button>
+          <button data-act="view" data-view="board">Board</button>
+          <button data-act="view" data-view="table">Table</button>
+        </div>
+      </div>
+      <div id="filters" class="filters" hidden>
+        <label>Source<select id="fSource"></select></label>
+        <label>Min salary (LPA)<input id="fSalary" type="number" min="0" step="1" inputmode="numeric" placeholder="Any"></label>
+        <label>From<input id="fFrom" type="date"></label>
+        <label>To<input id="fTo" type="date"></label>
+        <button class="btn sm" data-act="filters-reset">Reset</button>
+      </div>
+      <div id="summary" class="summary"></div>
+      <div id="chips" class="tabs-row"></div>
+      <div id="list"></div>
+    </section>
+    <aside id="panel" class="panel" aria-live="polite"></aside>
+  </div>
+  <section id="pageInsights" class="page" hidden></section>
+</main>
+</div>
+</div>
+
+<dialog id="dlgAdd">
+  <form method="dialog" class="dlg" id="addForm">
+    <div class="dlg-head"><h2 id="addTitle">Add a job</h2><button type="button" class="icon-btn" data-act="dlg-close" aria-label="Close"><span data-ico="x"></span></button></div>
+    <p class="hint" id="addHint">Paste the LinkedIn message, HR post or job link. Details are read from the text you give me.</p>
+    <textarea id="addText" rows="9" placeholder="Paste the post text here. A link on its own is saved, but LinkedIn does not let any app read the page behind it."></textarea>
+    <div class="dlg-actions">
+      <button type="button" class="btn" data-act="paste-clip"><span data-ico="clipboard"></span>Paste</button>
+      <button type="submit" class="btn primary" id="addSubmit">Add</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgSettings">
+  <div class="dlg">
+    <div class="dlg-head"><h2>Settings</h2><button type="button" class="icon-btn" data-act="dlg-close" aria-label="Close"><span data-ico="x"></span></button></div>
+
+    <div id="acctBox" hidden>
+      <h3>Account and sync</h3>
+      <p class="hint" id="acctInfo"></p>
+      <div class="hint">Quick capture link (share without opening the app)</div>
+      <div class="row-inline"><input id="capUrl" readonly><button class="btn sm" type="button" data-act="copy-cap">Copy</button></div>
+      <p class="hint">In HTTP Shortcuts or Tasker, create a share target that sends a POST with JSON {"text": "%shared text%"} to this link. Keep it private: anyone with it can add items to your inbox.</p>
+      <div class="btns"><button class="btn sm" type="button" data-act="sync-now">Sync now</button><button class="btn sm" type="button" data-act="sign-out">Sign out</button></div>
+    </div>
+    <h3>Laptop tools</h3>
+    <div class="btns"><button class="btn sm" type="button" data-act="export-csv">Export all jobs (CSV)</button><button class="btn sm" type="button" data-act="notify-enable">Turn on desktop reminders</button></div>
+    <p class="hint">Shortcuts: N add a job · / search · J and K move through the list · E archive the open job.</p>
+    <h3>Save from your browser</h3>
+    <p class="hint">Install the Save to Jobfolio extension (laptop Chrome, or Firefox / Kiwi on Android) and paste your quick capture link into it. No browser extension? Use the bookmark below: select the post text on LinkedIn, tap the bookmark, and Jobfolio opens with it saved.</p>
+    <div class="hint">Bookmark code (add a bookmark, then paste this as its address)</div>
+    <div class="row-inline"><input id="bmk" readonly><button class="btn sm" type="button" data-act="copy-bmk">Copy</button></div>
+    <h3>Email details</h3>
+    <p class="hint">Used in every draft. Only skills listed here are ever mentioned.</p>
+    <div class="form-grid">
+      <label>Your name<input data-pf="name"></label>
+      <label>Applications per week (goal)<input data-pf="weeklyGoal" type="number" min="1" inputmode="numeric" placeholder="10"></label>
+      <label>Phone<input data-pf="phone" inputmode="tel"></label>
+      <label class="full">LinkedIn / portfolio<input data-pf="linkedin"></label>
+      <label class="full">One-line intro<textarea data-pf="summary" rows="2"></textarea></label>
+      <label class="full">Skills (comma separated)<textarea data-pf="skills" rows="3"></textarea></label>
+      <label class="full">Certifications<input data-pf="certs"></label>
+      <label class="full">Extra line (notice period, expected CTC)<input data-pf="extra" placeholder="Optional"></label>
+    </div>
+
+    <h3>Default resume</h3>
+    <div class="resume-row">
+      <div><div id="resumeName" class="resume-name">No resume added</div><div class="hint" id="resumeHint"></div></div>
+      <div class="resume-btns">
+        <label class="btn">Upload<input type="file" id="resumeFile" accept=".pdf,.doc,.docx" hidden></label>
+        <button class="btn" data-act="resume-remove" id="resumeRemove" hidden>Remove</button>
+      </div>
+    </div>
+
+    <h3>Gmail</h3>
+    <p class="hint" id="gStatus"></p>
+    <label>Google OAuth Client ID<input id="gClientId" placeholder="123456-abc.apps.googleusercontent.com" autocomplete="off"></label>
+    <div class="row-btns" style="margin-top:10px">
+      <button class="btn primary" data-act="gmail-connect" id="gConnect">Connect Gmail</button>
+      <button class="btn" data-act="gmail-disconnect" id="gDisconnect" hidden>Disconnect</button>
+    </div>
+    <details class="steps"><summary>How to get a Client ID (5 min, once)</summary>
+      <ol>
+        <li>Open console.cloud.google.com and create a project.</li>
+        <li>APIs &amp; Services → Library → enable <b>Gmail API</b>.</li>
+        <li>OAuth consent screen → External → add your Gmail as a <b>Test user</b>.</li>
+        <li>Credentials → Create → OAuth client ID → Web application. Add this site's address under Authorized JavaScript origins.</li>
+        <li>Paste the Client ID above, tap Connect, and continue past "Google hasn't verified this app".</li>
+      </ol>
+    </details>
+
+    <label class="chk"><input type="checkbox" id="mailScanOn"> Scan my inbox for job emails (Naukri, Indeed, LinkedIn, company sites) and tag where each came from</label>
+
+    <h3>AI assistant (optional)</h3>
+    <p class="hint">Pick any provider. Gemini, Groq and OpenRouter have free tiers. With a key, the AI reads posts, writes drafts and follow-ups, and assesses resume fit. Without one, built-in rules do the work. Keys stay on this device.</p>
+    <div class="form-grid">
+      <label class="full">Provider<select id="aiProv"></select></label>
+      <label class="full" id="aiBaseRow" hidden>API base URL<input id="aiBase" placeholder="https://api.example.com/v1" autocomplete="off"></label>
+      <label class="full"><span id="aiKeyLbl">API key</span><input id="aiKey" type="password" placeholder="Paste your key" autocomplete="off"></label>
+      <label class="full">Model<input id="aiModel" list="aiModels" autocomplete="off" placeholder="Model name"><datalist id="aiModels"></datalist></label>
+    </div>
+    <p class="hint" id="aiHint"></p>
+
+    <h3>Appearance</h3>
+    <div class="seg" id="themeSeg">
+      <button data-act="theme" data-v="dark">Dark</button>
+      <button data-act="theme" data-v="light">Light</button>
+      <button data-act="theme" data-v="system">System</button>
+    </div>
+
+    <h3>Data</h3>
+    <div class="row-btns">
+      <button class="btn" data-act="export"><span data-ico="download"></span>Export backup</button>
+      <label class="btn">Import<input type="file" id="importFile" accept="application/json,.json" hidden></label>
+      <button class="btn danger" data-act="reset" id="btnReset">Erase all data</button>
+    </div>
+    <p class="hint">Everything is stored in this browser. Export a backup now and then.</p>
+
+    <div id="installBox" hidden>
+      <h3>Install</h3>
+      <button class="btn" data-act="install"><span data-ico="download"></span>Install on this phone</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="supabase.min.js"></script>
+<script src="lib.js"></script>
+<script src="sync-core.js"></script>
+<script src="cloud.js"></script>
+<script src="gmail.js"></script>
+<script src="ai.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
