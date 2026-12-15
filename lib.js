@@ -115,6 +115,7 @@
     let m;
     if ((m = u.match(/linkedin\.com\/jobs\/view\/(?:[^/?]*-)?(\d{6,})/i)) || (m = u.match(/currentJobId=(\d{6,})/i))) return 'li-job:' + m[1];
     if ((m = u.match(/activity[-:](\d{10,})/i)) || (m = u.match(/ugcPost[-:](\d{10,})/i))) return 'li-post:' + m[1];
+    if (/linkedin\.com\/(?:feed|in\/[^/]+\/?$|notifications|mynetwork|search)/i.test(u) || /linkedin\.com\/?(?:[?#].*)?$/i.test(u)) return '';
     try { const x = new URL(u); return (x.host + x.pathname).replace(/\/$/, '').toLowerCase(); } catch (e) { return u.toLowerCase(); }
   }
 
@@ -146,6 +147,10 @@
     let role = '', company = '', m;
 
     if ((m = body.match(/job at ([^:\n]{2,60}):[ \t]*([^\n]{3,90})/i))) { company = clean(m[1]); role = clean(m[2]); }
+    if (!role && (m = body.match(/(?:^|\n)[^\n]{0,4}?(?:([A-Z][A-Za-z0-9&.'\- ]{1,40}?)[ \t]+(?:is|are)[ \t]+)?hiring[ \t]*[|:–—-][ \t]*([^\n|]{3,80})/i))) {
+      const c = clean(m[2]);
+      if (!/^(now|soon|alert|update|immediate)/i.test(c)) { role = c; if (m[1] && !company && !/^(we|they|our|hr|team)$/i.test(clean(m[1]))) company = clean(m[1]); }
+    }
     if (!role && (m = body.match(/(?:job title|job role|position|role|designation|opening|vacancy|hiring)[ \t]*[:\-–—][ \t]*([^\n|]{3,90})/i))) role = clean(m[1]);
     if (!role && (m = body.match(/(?:we(?:'|’)re hiring|we are hiring|is hiring|are hiring|hiring for|looking for|looking to hire)[ \t]*(?:for[ \t]+)?(?:an?[ \t]+|the[ \t]+)?([^\n.!|:@]{4,80})/i))) {
       const c = clean(m[1]);
@@ -519,10 +524,11 @@
     const all = subj + '\n' + body;
     const known = pf.portal || pf.ats;
     if (/mailer-daemon|postmaster/i.test(pf.addr)) return { kind: '', platform: pf };
+    if (/ambitionbox\.com$/i.test(pf.domain) || /reviews? (?:&|and) salaries|see what employees|companies you applied to/i.test(subj)) return { kind: 'alert', platform: pf };
     if (M_ALERT.test(subj) && !M_APPLIED.test(subj)) return { kind: 'alert', platform: pf };
     const jobish = known || M_JOBSUBJ.test(subj);
     if (!jobish) return { kind: '', platform: pf };
-    const lc = all.toLowerCase();
+    const lc = all.toLowerCase().replace(/interview (?:questions|experiences?|tips|preparation)/g, ' ');
     const hit = (list) => list.find((k) => lc.includes(k));
     if (hit(REJECT) && (known || M_JOBSUBJ.test(subj))) return { kind: 'rejected', status: 'rejected', platform: pf };
     if (hit(OFFER)) return { kind: 'offer', status: 'offer', platform: pf };

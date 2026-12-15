@@ -22,4 +22,14 @@ assert.strictEqual(L.classifyMail('Naukri <naukrialerts@jobs.naukri.com>', 'Elto
 const html = '<table><tr><td>Applied on December 10, 2026</td></tr><tr><td><a>Security Engineer</a></td></tr><tr><td>ERNST YOUNG LLP</td></tr><tr><td>Track applications</td></tr></table>';
 const t = L.extractText({ mimeType: 'text/html', body: { data: Buffer.from(html).toString('base64url') } });
 assert.deepStrictEqual([L.parseMailJob('info@naukri.com', 'You applied for 1 job', t).company, L.parseMailJob('info@naukri.com', 'x', t).role], ['ERNST YOUNG LLP', 'Security Engineer']);
+// review newsletters are not applications or interviews
+assert.strictEqual(L.classifyMail('AmbitionBox <reviews@ambitionbox.com>', 'You applied to Kedge systems - see what employees have to say!', 'Check out salaries and interview questions').kind, 'alert');
+// LinkedIn feed captures carry no post id, so they must not share a dedupe key
+assert.strictEqual(L.linkKey('https://www.linkedin.com/feed/#jf-2w2uqj'), '');
+assert.strictEqual(L.linkKey('https://www.linkedin.com/jobs/view/1234567'), 'li-job:1234567');
+// 'X is Hiring | Role' and 'Hiring | Role | Budget' post headlines
+let p = L.extractProfile({ text: 'Shivam\n1w\nVMware is Hiring | Technical Support Engineer\n📍 Location: Bengaluru' });
+assert.deepStrictEqual([p.company, p.role], ['VMware', 'Technical Support Engineer']);
+p = L.extractProfile({ text: '🚨 Hiring | Windows Server Engineer (L3) | Up to ₹24 LPA\nNexEra Talent Pvt. Ltd. is hiring. Send your CV to himanshu@nexeratalent.com' });
+assert.deepStrictEqual([p.role, p.email], ['Windows Server Engineer (L3)', 'himanshu@nexeratalent.com']);
 console.log('mail tests passed');
