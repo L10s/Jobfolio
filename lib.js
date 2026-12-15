@@ -44,7 +44,7 @@
     const text = ((j.snapshot && j.snapshot.captures) || []).map((c) => c.text).join(' ').replace(/https?:\/\/\S+/g, '').trim();
     if (text.length < 40 && !(j.attachments && j.attachments.length) && !j.description) issues.push('Only a link was saved. Add the post text or a screenshot.');
     if (!j.role) issues.push('Position not found');
-    if (!j.email) issues.push('No recruiter email in the post');
+    if (!j.email && !(j.applyVia === 'portal' && j.link)) issues.push('No recruiter email in the post');
     if (!j.skills) issues.push('No skills captured');
     return issues;
   }
