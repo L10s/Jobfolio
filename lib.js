@@ -473,8 +473,8 @@
     };
     if (!payload) return '';
     const r = walk(payload);
-    const t = r.plain.trim() ? r.plain : r.html.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
-    return t.replace(/\s+/g, ' ').trim().slice(0, 4000);
+    const t = r.plain.trim() ? r.plain : r.html.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<\/?(?:td|th|tr|table|div|p|br|li|h[1-6])\b[^>]*>/gi, ' | ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
+    return t.replace(/\s+/g, ' ').replace(/(?:\s*\|\s*)+/g, ' | ').trim().slice(0, 4000);
   }
 
   function domainOf(email) {
@@ -507,9 +507,9 @@
     return { source: 'Other', portal: false, ats: false, ...f };
   }
 
-  const M_APPLIED = /(your application (?:was|has been|is)? ?(?:sent|submitted|received|successfully)|application (?:sent|submitted|received)|thank(?:s| you) for (?:applying|your application|your interest)|you(?:'ve| have) (?:successfully )?applied|successfully applied|we(?:'ve| have) received your application|application confirmation|indeed application)/i;
+  const M_APPLIED = /(your applications? (?:was|were|has been|have been|is)? ?(?:sent|submitted|received|successfully)|you applied for \d+ jobs?|received your (?:job )?application|successfully submitted (?:your )?application|has your application|application (?:sent|submitted|received)|thank(?:s| you) for (?:applying|your application|your interest)|you(?:'ve| have) (?:successfully )?applied|successfully applied|we(?:'ve| have) received your application|application confirmation|indeed application)/i;
   const M_VIEWED = /(viewed your (?:application|profile)|application (?:was )?viewed|recruiter (?:viewed|has viewed)|your application is being reviewed|under review|resume (?:was )?viewed)/i;
-  const M_ALERT = /(job alert|jobs? for you|recommended jobs?|jobs? you may|new jobs? (?:for|matching|in)|jobs? matching|similar jobs?|top jobs?|hiring now|apply now to|\d+ new jobs?|people also applied|profile (?:strength|views? this week)|complete your profile|newsletter|webinar)/i;
+  const M_ALERT = /(job alert|jobs? for you|recommended jobs?|jobs? you may|new jobs? (?:for|matching|in)|jobs? matching|similar jobs?|top jobs?|hiring now|apply now to|\d+ new jobs?|people also applied|jobs applied by other|profile (?:strength|views? this week)|complete your profile|newsletter|webinar)/i;
   const M_JOBSUBJ = /(applic|appl(?:y|ied|ying)|interview|candidate|candidature|position|opening|vacancy|shortlist|offer letter|job offer|your profile|recruit|hiring)/i;
 
   // -> { kind: 'applied'|'viewed'|'interview'|'offer'|'rejected'|'alert'|'', status, platform, ... } ; '' means not job related
@@ -536,18 +536,27 @@
   // Pull a company and role out of an application email. Anything not clearly stated stays empty.
   function parseMailJob(from, subject, text) {
     const pf = platformOf(from);
-    const segs = [String(subject || '')].concat(String(text || '').split(/\n+|(?<=[.!?])\s+/)).map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 60);
+    const segs = [String(subject || '')].concat(String(text || '').split(/\n+|\s*\|\s*|(?<=[.!?])\s+/)).map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 60);
     const clean = (x) => String(x || '').replace(/\s+(?:on|via|through|has|was|is|we|and|our)\b.*$/i, '').replace(/^[\s"'“]+|[\s"'”.,:;!|-]+$/g, '').trim();
     const ok = (x) => x && x.length >= 2 && x.length <= 70 && !/^(your|this|the|our|a|an|us|you|it)$/i.test(x) && !/@|https?:/.test(x);
     const first = (res, group) => { for (const seg of segs) for (const re of res) { const m = seg.match(re); if (m && ok(clean(m[group]))) return m; } return null; };
     let role = '', company = '', m;
+    const nk = pf.source === 'Naukri' && String(text || '').match(/Applied on [A-Z][a-z]+ \d{1,2}, \d{4}\s*\|?\s*([^|]{3,80}?)\s*\|\s*([^|]{2,60}?)\s*\|/);
+    if (nk && !/track applications/i.test(nk[1] + nk[2])) { role = clean(nk[1]); company = clean(nk[2]); }
     if ((m = first([/Indeed Application:\s*(.{3,80})$/i], 1))) role = clean(m[1]);
-    if ((m = first([/(?:applied|application)\s+(?:for|to)\s+(?:the\s+)?(?:position of\s+|role of\s+)?(.{3,70}?)\s+(?:at|with|@)\s+([A-Z0-9][\w&.' -]{1,50})/, /(?:position|role)\s+of\s+(.{3,70}?)\s+(?:at|with)\s+([A-Z0-9][\w&.' -]{1,50})/i], 2))) { role = role || clean(m[1]); company = clean(m[2]); }
+    if ((m = first([/(?:applied|application)\s+(?:for|to)\s+(?:the\s+)?(?:position of\s+|role of\s+)?(.{3,70}?)\s+(?:at|with|@)\s+([A-Z0-9][\w&.' -]{1,50})/, /(?:position|role)\s+of\s+(.{3,70}?)\s+(?:at|with)\s+([A-Z0-9][\w&.' -]{1,50})/i], 2))) { role = role || clean(m[1]); company = company || clean(m[2]); }
     if (!company && (m = first([/application\s+(?:was\s+)?(?:sent|submitted)\s+to\s+([A-Z0-9][\w&.' -]{1,50})/, /thank(?:s| you) for applying\s+(?:to|at|with)\s+([A-Z0-9][\w&.' -]{1,50})/i, /application\s+(?:at|to|with)\s+([A-Z0-9][\w&.' -]{1,50})/, /(?:interview|offer|opportunity)\s+(?:at|with)\s+([A-Z0-9][\w&.' -]{1,50})/], 1))) company = clean(m[1]);
+    if (!role && (m = first([
+      /your (?:job )?application for (?:the (?:position|role)(?: of)?\s+)?(?:[A-Z]?\d{4,}\s*[-–]\s*)?(.{3,70}?)(?:\s*[-–]\s*\d{4,}|\s*\(|\s+and\b|\s+at\b|\s*[.,]|\s*$)/i,
+      /thank(?:s| you) for applying (?:to|for):\s*(.{3,70}?)(?:,|\s+req\b|\.|$)/i,
+      /other candidates for (?:[A-Z]?\d{4,}\s*[-–]\s*)?(.{3,70}?)(?:\s*\(|\.|,|$)/i,
+    ], 1))) role = clean(m[1]);
     if (!role && (m = first([/thank(?:s| you) for applying (?:for|to the)\s+(?:the\s+)?(.{3,70}?)\s+(?:position|role|opening)/i, /\b(?:for|regarding)\s+(?:the\s+)?(.{3,60}?)\s+(?:position|role|opening|vacancy)\b/i, /(?:interview|invitation)\s*[-–:]\s*(.{3,60})$/i], 1))) role = clean(m[1]);
     if (!company && !pf.portal) {
-      const nm = pf.name.replace(/\b(careers?|recruit(?:ing|ment|er|ers)?|talent|hr|jobs?|hiring|team|no-?reply|notifications?|acquisition|people)\b/gi, '').replace(/[|·\-–]+\s*$/, '').trim();
+      const nm = pf.name.replace(/\b(global|careers?|recruit(?:ing|ment|er|ers)?|talent|hr|jobs?|hiring|team|no-?reply|notifications?|acquisition|people)\b/gi, '').replace(/[|·\-–]+\s*$/, '').trim();
+      const local = pf.addr.split('@')[0];
       if (ok(nm)) company = nm;
+      else if (pf.ats && /^[a-z][a-z0-9-]{1,30}$/.test(local) && !/^(no-?reply|donotreply|do-not-reply|notifications?|jobs?|careers?|talent|recruit\w*|hr|info|mail)$/.test(local)) company = local.charAt(0).toUpperCase() + local.slice(1);
       else if (pf.domain && !FREE_ML.test(pf.domain) && !pf.ats) { const d = pf.domain.split('.').filter((x) => !['com', 'in', 'co', 'org', 'net', 'io', 'mail', 'careers', 'jobs'].includes(x)).pop(); if (d && d.length > 2) company = d.charAt(0).toUpperCase() + d.slice(1); }
     }
     if (!ok(company)) company = '';
