@@ -2,7 +2,8 @@
 // It only reads the one post you click it for, in your own signed-in browser. Nothing is applied or sent anywhere but your own capture link.
 (() => {
   const NOISE = /^(like|comment|repost|send|share|follow|connect|\+?\s*follow|\d+[\d,.]*\s*(likes?|comments?|reposts?)?|promoted|\d+[smhdw]|•.*|\.\.\.|…more|see more|reactions?)$/i;
-  const clean = (t) => String(t || '').split('\n').map((l) => l.trim()).filter((l) => l && !NOISE.test(l)).join('\n').slice(0, 8000);
+  const CHROME = /^(feed post|feed post number \d+|.{2,60} (likes|loves|celebrates|supports|commented on|reposted|finds this (?:funny|insightful)|follows?) (this|.{0,40}'s post)|suggested|visible to anyone on or off linkedin|edited|view .{0,40} profile|.{0,40}\b(followers|connections)\b|\d+(st|nd|rd)\+?|·\s*(1st|2nd|3rd\+?)|verified)$/i;
+  const clean = (t) => String(t || '').split('\n').map((l) => l.trim()).filter((l) => l && !NOISE.test(l) && !CHROME.test(l)).join('\n').slice(0, 8000);
   const hash = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
   const say = (m) => { const d = document.createElement('div'); d.className = 'jt-toast'; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); };
   const JOB_SEL = '.jobs-description, .jobs-search__job-details--container, .job-view-layout, .jobs-details, .scaffold-layout__detail';
@@ -26,7 +27,7 @@
   };
   function findTarget(node) {
     if (!(node instanceof Element)) return null;
-    const job = node.closest(JOB_SEL);
+    const job = /^\/jobs\//.test(location.pathname) && node.closest(JOB_SEL);
     if (job) return { el: job, kind: 'job' };
     let el = node, hops = 0, fallback = null;
     while (el && el !== document.body && hops++ < 30) {
