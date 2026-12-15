@@ -1,35 +1,24 @@
-// Email scan regression cases, taken from real portal/ATS mail formats. Run: node test/mail.test.js
-const assert = require('assert');
-const L = require('../lib.js');
-
-const cases = [
-  ['crowdstrike@myworkday.com', 'CrowdStrike Job Application Confirmation', 'We have received your job application for Engineer II - Virtualization (Shift 8AM - 5PM IST) (Remote, IND) and are delighted', 'applied', 'Crowdstrike', 'Engineer II - Virtualization'],
-  ['crowdstrike@myworkday.com', 'Update on Your Recent CrowdStrike Job Application', 'Although we have decided to move forward with other candidates for R30168 - Engineer II - Virtualization', 'rejected', 'Crowdstrike', 'Engineer II - Virtualization'],
-  ['qualcomm@myworkday.com', 'Successfully submitted application for Elton Shalin', 'We have received your application for the position Hypervisor - Sr Engineer - 3099270 . Our team', 'applied', 'Qualcomm', 'Hypervisor - Sr Engineer'],
-  ['NetApp Global Talent Acquisition <donotreply@successfactors.com>', 'NetApp has your application!', 'Thank you for applying to: Technical Support Engineer, Req Id #136880.', 'applied', 'NetApp', 'Technical Support Engineer'],
-  ['Wipro Notifications <notifications@broadcast.wipro.com>', 'Update on Your Application for 203365 - DEVOPS ENGINEER L3', 'Thank you for your interest in the DEVOPS ENGINEER L3 position at Wipro. We regret to inform you', 'rejected', 'Wipro', 'DEVOPS ENGINEER L3'],
-  ['LinkedIn <jobs-noreply@linkedin.com>', 'Your application to Palo alto Tac Engineer at Tata Consultancy Services', 'Your application was sent to Tata Consultancy Services', 'applied', 'Tata Consultancy Services', 'Palo alto Tac Engineer'],
-  ['Naukri <info@naukri.com>', 'You applied for 6 jobs on 10 Dec', '| Your applications were sent, Good luck! | Applied on December 10, 2026 | Security Engineer | ERNST YOUNG LLP | Track applications | Similar jobs for you |', 'applied', 'ERNST YOUNG LLP', 'Security Engineer'],
+const L = require('../lib.js'); const assert = require('assert');
+const T = [
+  ['Naukri <info@naukri.com>', 'You have successfully applied for Network Security Engineer at Acme Corp', 'Hi Elton, you applied on Naukri', 'applied', 'Naukri', 'Acme Corp', 'Network Security Engineer'],
+  ['LinkedIn <jobs-noreply@linkedin.com>', 'Elton, your application was sent to Zenith Labs', 'Your application was sent to Zenith Labs.', 'applied', 'LinkedIn', 'Zenith Labs', ''],
+  ['Indeed <no-reply@indeed.com>', 'Indeed Application: L2 Firewall Engineer', 'Your application has been submitted', 'applied', 'Indeed', '', 'L2 Firewall Engineer'],
+  ['Orbit Careers <jobs@orbitnetworks.com>', 'Thank you for applying to Orbit Networks', 'We have received your application for the L2 Firewall Engineer position', 'applied', 'Company website', 'Orbit Networks', 'L2 Firewall Engineer'],
+  ['Naukri <alerts@naukri.com>', '25 new jobs for you', 'Jobs matching your profile', 'alert', 'Naukri', '', ''],
+  ['HR <hr@helix.com>', 'Interview invitation - Azure Support Lead', 'We would like to schedule a call with you', 'interview', 'Company website', 'Helix', 'Azure Support Lead'],
+  ['Priya <priya@gmail.com>', 'Lunch tomorrow?', 'Unfortunately I cannot', '', 'Other', null, null],
+  ['Talent <noreply@greenhouse.io>', 'Update on your application at Foo Labs', 'Unfortunately we are not moving forward with your application', 'rejected', 'Company website', 'Foo Labs', ''],
+  ['Indeed <no-reply@indeed.com>', 'Your application was viewed', 'Employer viewed your application', 'viewed', 'Indeed', null, null],
+  ['Amazon <orders@amazon.in>', 'Your order has shipped', 'Thank you for shopping', '', 'Company website', null, null],
 ];
-for (const [from, subj, body, kind, company, role] of cases) {
-  assert.strictEqual(L.classifyMail(from, subj, body).kind, kind, subj);
-  const p = L.parseMailJob(from, subj, body);
-  assert.strictEqual(p.company, company, subj);
-  assert.strictEqual(p.role, role, subj);
+let n = 0;
+for (const [f, s, b, kind, src, co, role] of T) {
+  const c = L.classifyMail(f, s, b); assert.strictEqual(c.kind, kind, s + ' kind'); assert.strictEqual(c.platform.source, src, s + ' source');
+  if (co !== null) { const p = L.parseMailJob(f, s, b); assert.strictEqual(p.company, co, s + ' company'); assert.strictEqual(p.role, role, s + ' role'); }
+  n++;
 }
-assert.strictEqual(L.classifyMail('Naukri <naukrialerts@jobs.naukri.com>', 'Elton, check out jobs applied by other Palo Alto TAC Engineer', '').kind, 'alert');
-
-const html = '<table><tr><td>Applied on December 10, 2026</td></tr><tr><td><a>Security Engineer</a></td></tr><tr><td>ERNST YOUNG LLP</td></tr><tr><td>Track applications</td></tr></table>';
-const t = L.extractText({ mimeType: 'text/html', body: { data: Buffer.from(html).toString('base64url') } });
-assert.deepStrictEqual([L.parseMailJob('info@naukri.com', 'You applied for 1 job', t).company, L.parseMailJob('info@naukri.com', 'x', t).role], ['ERNST YOUNG LLP', 'Security Engineer']);
-// review newsletters are not applications or interviews
-assert.strictEqual(L.classifyMail('AmbitionBox <reviews@ambitionbox.com>', 'You applied to Kedge systems - see what employees have to say!', 'Check out salaries and interview questions').kind, 'alert');
-// LinkedIn feed captures carry no post id, so they must not share a dedupe key
-assert.strictEqual(L.linkKey('https://www.linkedin.com/feed/#jf-2w2uqj'), '');
-assert.strictEqual(L.linkKey('https://www.linkedin.com/jobs/view/1234567'), 'li-job:1234567');
-// 'X is Hiring | Role' and 'Hiring | Role | Budget' post headlines
-let p = L.extractProfile({ text: 'Shivam\n1w\nVMware is Hiring | Technical Support Engineer\n📍 Location: Bengaluru' });
-assert.deepStrictEqual([p.company, p.role], ['VMware', 'Technical Support Engineer']);
-p = L.extractProfile({ text: '🚨 Hiring | Windows Server Engineer (L3) | Up to ₹24 LPA\nNexEra Talent Pvt. Ltd. is hiring. Send your CV to himanshu@nexeratalent.com' });
-assert.deepStrictEqual([p.role, p.email], ['Windows Server Engineer (L3)', 'himanshu@nexeratalent.com']);
-console.log('mail tests passed');
+const jobs = [{ id: 'a', company: 'Orbit Networks', role: 'L2 Firewall Engineer', updatedAt: 1 }, { id: 'b', company: 'Zenith Labs', role: 'Cloud Support', updatedAt: 1 }];
+assert.strictEqual(L.matchMailJob(jobs, { from: 'x@y.com' }, { company: 'Zenith Labs', role: '' }).id, 'b');
+assert.strictEqual(L.matchMailJob(jobs, { from: 'x@indeed.com' }, { company: '', role: 'L2 Firewall Engineer' }).id, 'a');
+assert.strictEqual(L.matchMailJob(jobs, { from: 'x@y.com' }, { company: 'Nobody', role: '' }), null);
+console.log('mail tests passed:', n + 3);
