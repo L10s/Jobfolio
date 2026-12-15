@@ -340,7 +340,7 @@
     const minLpa = parseFloat(f.salary);
     return state.jobs
       .filter((j) => L.section(j) === state.section)
-      .filter((j) => state.filter === 'all' || (state.filter === 'followup' ? isDue(j) : state.filter === 'attention' ? L.procState(j).proc === 'attention' : state.filter === 'ready_review' ? L.procState(j).proc === 'ready' : j.status === state.filter))
+      .filter((j) => state.filter === 'all' || (state.filter === 'followup' ? isDue(j) : state.filter === 'attention' ? L.procState(j).proc === 'attention' : state.filter === 'ready_review' ? L.procState(j).proc === 'ready' : state.filter === 'agent' ? !!j.agent : j.status === state.filter))
       .filter((j) => !q || [j.company, j.role, j.recruiterName, j.email, j.skills, j.notes, j.location].join(' ').toLowerCase().includes(q))
       .filter((j) => !f.source || j.source === f.source)
       .filter((j) => { if (isNaN(minLpa)) return true; const s = L.parseSalaryLpa(j.salary); return !!s && s.max >= minLpa; })
@@ -622,6 +622,8 @@
     if (state.section === 'inbox') {
       const ready = mine.filter((j) => L.procState(j).proc === 'ready').length, att = mine.filter((j) => L.procState(j).proc === 'attention').length;
       h += chip('ready_review', 'Ready for review', ready) + chip('attention', 'Needs attention', att, att ? 'due' : '');
+      const ag = mine.filter((j) => j.agent).length;
+      if (ag || state.filter === 'agent') h += chip('agent', 'Found by Claude', ag);
     }
     if (state.section !== 'archive') h += L.STATUSES.filter((s) => (state.section === 'inbox' ? L.INBOX_STATUSES : L.TRACK_STATUSES).includes(s.id) && (counts[s.id] || state.filter === s.id)).map((s) => chip(s.id, s.label, counts[s.id])).join('');
     if (state.section === 'tracking') h += chip('followup', 'Follow-ups', due, due ? 'due' : '');
@@ -655,10 +657,10 @@
     const ps = L.procState(j), lab = { ready: 'Ready for review', attention: 'Needs attention', processing: 'Processing', failed: 'Failed' }[ps.proc];
     const facts = [j.location, j.workMode, j.salary].filter(Boolean).join(' · ');
     return `<button class="icard ${hero ? 'hero' : ''} ${ps.proc} ${state.sel === j.id ? 'sel' : ''}" data-act="open" data-id="${j.id}">
-      <span class="ic-tags"><span class="ic-chip">${lab}</span><span class="ic-chip soft">${esc(j.source || 'Saved')}</span><span class="ic-when">${esc(rel(j.createdAt))}</span></span>
+      <span class="ic-tags"><span class="ic-chip">${lab}</span>${j.agent ? `<span class="ic-chip agent">Claude${j.agent.fit ? ' · ' + esc(j.agent.fit) + ' fit' : ''}</span>` : ''}<span class="ic-chip soft">${esc(j.source || 'Saved')}</span><span class="ic-when">${esc(rel(j.createdAt))}</span></span>
       <span class="ic-title">${esc(j.role || 'Position not captured')}</span>
       <span class="ic-sub">${esc(coLabel(j))}${TYPE_SHORT[j.companyType] ? ' · ' + esc(TYPE_SHORT[j.companyType]) : ''}</span>
-      <span class="ic-foot"><span>${esc(facts || (ps.issues[0] || ''))}</span><span>${j.email ? esc(j.email) : 'No email yet'}</span></span>
+      <span class="ic-foot"><span>${esc(facts || (ps.issues[0] || ''))}</span><span>${j.email ? esc(j.email) : j.applyVia === 'portal' && j.link ? 'Apply on ' + esc(j.applyOn || j.source || 'site') : 'No email yet'}</span></span>
       <span class="ic-btn">${ps.proc === 'attention' ? 'Fix and review' : 'Review and apply'}</span></button>`;
   }
   const rowHtml = (j) => `<button class="row ${state.sel === j.id ? 'sel' : ''}" data-act="open" data-id="${j.id}">
@@ -864,7 +866,24 @@
     const ps = L.procState(j);
     const quick = `<div class="btns"><button class="btn sm" data-act="set-status" data-s="interested">Interested</button><button class="btn sm" data-act="set-status" data-s="ready">Ready to apply</button><button class="btn sm" data-act="set-status" data-s="on_hold">On hold</button><button class="btn sm" data-act="set-status" data-s="not_interested">Not interested</button></div>`;
     const head = ps.proc === 'ready' ? '<b>Ready for review.</b> Check the details and the email, then apply when you choose.' : `<b>Needs attention</b><ul class="issues">${ps.issues.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`;
-    return `<div class="notice col">${head}${onlyLink ? '<button class="btn sm primary" data-act="fill-open">Add post text</button>' : ''}${quick}</div>`;
+    return `${agentHtml(j)}<div class="notice col">${head}${onlyLink ? '<button class="btn sm primary" data-act="fill-open">Add post text</button>' : ''}${quick}</div>`;
+  }
+
+  // What Claude found for this job, what is still needed from you, and the answers to paste into the form.
+  function agentHtml(j) {
+    const a = j.agent;
+    if (!a) return '';
+    const li = (xs) => (xs || []).filter(Boolean).map((x) => `<li>${esc(x)}</li>`).join('');
+    const answers = (a.answers || []).map((q) => `<div class="qa"><b>${esc(q.q)}</b><span>${esc(q.a)}</span></div>`).join('');
+    return `<div class="agent-card">
+      <div class="agent-h"><span class="ic-chip agent">Claude</span>${a.fit ? `<b>${esc(a.fit)} fit</b>` : ''}<small>${esc(a.state === 'blocked' ? 'Not applied yet' : a.state || '')}${a.at ? ' · ' + esc(rel(a.at)) : ''}</small></div>
+      ${a.why ? `<p>${esc(a.why)}</p>` : ''}
+      ${a.gaps && a.gaps.length ? `<div class="micro">Gaps to be ready for</div><ul class="issues">${li(a.gaps)}</ul>` : ''}
+      ${a.blocked ? `<div class="micro">Why Claude could not apply</div><p>${esc(a.blocked)}</p>` : ''}
+      ${a.todo && a.todo.length ? `<div class="micro">What you need to do</div><ol class="issues">${li(a.todo)}</ol>` : ''}
+      ${answers ? `<details><summary>Screening answers (${a.answers.length})</summary>${answers}</details>` : ''}
+      <div class="btns">${j.link ? `<a class="btn sm primary" href="${esc(j.link)}" target="_blank" rel="noopener">Open and apply${j.applyOn ? ' on ' + esc(j.applyOn) : ''}</a>` : ''}<button class="btn sm" data-act="agent-applied">I applied</button></div>
+    </div>`;
   }
 
   function renderPanel() {
@@ -1165,6 +1184,7 @@
       case 'notify-enable': try { const p = await Notification.requestPermission(); toast(p === 'granted' ? 'Desktop reminders are on' : 'Notifications are blocked in this browser'); if (p === 'granted') remindDue(); } catch (err) { toast('This browser does not support notifications'); } break;
       case 'goto-followups': state.page = 'tracking'; state.section = 'tracking'; state.filter = 'followup'; saveUi(); render(); break;
       case 'set-status': if (j) setStatus(j, t.dataset.s, 'Updated by you'); break;
+      case 'agent-applied': if (j) { if (!j.appliedVia && j.applyOn) j.appliedVia = APPLIED_VIA.includes(j.applyOn) ? j.applyOn : 'Company website'; if (j.agent) j.agent = Object.assign({}, j.agent, { state: 'Applied by you' }); if (j.nextAction && /apply/i.test(j.nextAction)) { j.nextAction = ''; j.nextActionAt = ''; } setStatus(j, 'applied', 'Applied by you (found by Claude)'); } break;
       case 'open-att': if (j) openAttachment(j, t.dataset.aid); break;
       case 'copy-bmk': { const v = $('#bmk').value; if (v && await copyText(v)) toast('Bookmark code copied'); break; }
       case 'copy-cap': { const v = $('#capUrl').value; if (v && await copyText(v)) toast('Link copied'); break; }

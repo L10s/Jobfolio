@@ -796,3 +796,14 @@ html[data-view="mobile"] .toolbar { flex-wrap: wrap; } html[data-view="mobile"] 
 [data-page="tracking"] .tabs-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 html[data-view="mobile"][data-page="tracking"] .tabs-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 [data-page="tracking"] .tabs-row > * { min-width: 0; }
+
+/* Claude's notes on jobs it found */
+.ic-chip.agent { background: rgba(120, 140, 255, .2); color: #9aa8ff; }
+.agent-card { background: var(--card); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 13px; display: flex; flex-direction: column; gap: 8px; border: 1px solid rgba(120, 140, 255, .35); }
+.agent-card p { margin: 0; }
+.agent-h { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.agent-h small { color: var(--muted); margin-left: auto; }
+.agent-card .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.agent-card details summary { cursor: pointer; font-weight: 600; }
+.agent-card .qa { display: flex; flex-direction: column; gap: 2px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.agent-card .qa span { color: var(--muted); white-space: pre-wrap; }
