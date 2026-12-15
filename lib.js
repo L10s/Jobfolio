@@ -543,7 +543,7 @@
   function parseMailJob(from, subject, text) {
     const pf = platformOf(from);
     const segs = [String(subject || '')].concat(String(text || '').split(/\n+|\s*\|\s*|(?<=[.!?])\s+/)).map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 60);
-    const clean = (x) => String(x || '').replace(/\s+(?:on|via|through|has|was|is|we|and|our)\b.*$/i, '').replace(/^[\s"'“]+|[\s"'”.,:;!|-]+$/g, '').trim();
+    const clean = (x) => String(x || '').replace(/&nbsp;|&#160;/gi, ' ').replace(/&amp;/gi, '&').replace(/^\s*the\s+/i, '').replace(/\s+(?:on|via|through|has|was|is|we|and|our)\b.*$/i, '').replace(/^[\s"'“]+|[\s"'”.,:;!|-]+$/g, '').trim();
     const ok = (x) => x && x.length >= 2 && x.length <= 70 && !/^(your|this|the|our|a|an|us|you|it)$/i.test(x) && !/@|https?:/.test(x);
     const first = (res, group) => { for (const seg of segs) for (const re of res) { const m = seg.match(re); if (m && ok(clean(m[group]))) return m; } return null; };
     let role = '', company = '', m;
