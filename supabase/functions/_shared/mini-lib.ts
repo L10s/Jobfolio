@@ -11,6 +11,7 @@ function linkKey(u: string): string {
   let m;
   if ((m = u.match(/linkedin\.com\/jobs\/view\/(?:[^/?]*-)?(\d{6,})/i)) || (m = u.match(/currentJobId=(\d{6,})/i))) return 'li-job:' + m[1];
   if ((m = u.match(/activity[-:](\d{10,})/i)) || (m = u.match(/ugcPost[-:](\d{10,})/i))) return 'li-post:' + m[1];
+  if (/linkedin\.com\/(?:feed|in\/[^/]+\/?$|notifications|mynetwork|search)/i.test(u) || /linkedin\.com\/?(?:[?#].*)?$/i.test(u)) return ''; // feed/profile URLs name no post
   try { const x = new URL(u); return (x.host + x.pathname).replace(/\/$/, '').toLowerCase(); } catch { return u.toLowerCase(); }
 }
 

@@ -14,7 +14,7 @@ Personal job inbox and application tracker. Share a job post from your phone, it
 4. Settings: add your details and default resume.
 
 ## Tests
-`node test/sync.test.js` (sync engine), `node test/enrich.test.mjs` (server enrichment, after transpiling `supabase/functions/_shared/enrich.ts`).
+`node test/mail.test.js` and `node test/mail-real.test.js` (email scan), `node test/sync.test.js` (sync engine), `node test/enrich.test.mjs` (server enrichment, after transpiling `supabase/functions/_shared/enrich.ts`).
 
 ## Saving LinkedIn posts without copy-paste
 
