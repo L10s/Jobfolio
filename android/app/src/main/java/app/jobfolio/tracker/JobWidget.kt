@@ -22,8 +22,8 @@ class JobWidget : AppWidgetProvider() {
     }
 
     companion object {
-        const val YELLOW = 0xFFE4F23C.toInt()
-        const val DIM = 0xFF333333.toInt()
+        const val RED = 0xFFE9343D.toInt()
+        const val DIM = 0xFF3E1620.toInt()
 
         fun updateAll(ctx: Context) {
             val mgr = AppWidgetManager.getInstance(ctx)
@@ -50,7 +50,7 @@ class JobWidget : AppWidgetProvider() {
             return v
         }
 
-        /** One dot per application up to the target: yellow = applied, ringed dot = the daily minimum. */
+        /** One dot per application up to the target: red = applied, ringed dot = the daily minimum. */
         fun dots(ctx: Context, applied: Int, min: Int, max: Int): Bitmap {
             val dp = ctx.resources.displayMetrics.density
             val cols = 10
@@ -60,11 +60,11 @@ class JobWidget : AppWidgetProvider() {
             val bmp = Bitmap.createBitmap((cols * step).toInt(), (rows * step).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
             val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-            val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.5f * dp; color = YELLOW }
+            val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.5f * dp; color = RED }
             for (i in 0 until max) {
                 val x = (i % cols) * step + step / 2
                 val y = (i / cols) * step + step / 2
-                fill.color = if (i < applied) YELLOW else DIM
+                fill.color = if (i < applied) RED else DIM
                 c.drawCircle(x, y, r, fill)
                 if (i == min - 1 && i >= applied) c.drawCircle(x, y, r + 1.2f * dp, ring)
             }

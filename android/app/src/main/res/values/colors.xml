@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#FF0B0B0B</color>
-    <color name="yellow">#FFE4F23C</color>
-    <color name="muted">#FF8A8A8A</color>
-    <color name="line">#FF262626</color>
-    <color name="green">#FF4CC97A</color>
-    <color name="amber">#FFF5A524</color>
-    <color name="red">#FFEF5350</color>
+    <!-- From the griffin logo: brand red and maroon, with a dark maroon base and warm accents. -->
+    <color name="red">#FFE9343D</color>
+    <color name="maroon">#FF6F1322</color>
+    <color name="bg">#FF16060A</color>
+    <color name="card">#FF240A10</color>
+    <color name="line">#FF3E1620</color>
+    <color name="muted">#FFC09AA0</color>
+    <color name="cream">#FFFBEDEB</color>
+    <color name="rose">#FFF59A94</color>
+    <color name="gold">#FFF3B64A</color>
 </resources>

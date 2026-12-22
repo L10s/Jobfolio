@@ -8,6 +8,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,8 +22,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -39,15 +42,15 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val Bg = Color(0xFF0B0B0B)
-private val Card = Color(0xFF161616)
-private val Line = Color(0xFF262626)
-private val Muted = Color(0xFF8A8A8A)
-private val Yellow = Color(0xFFE4F23C)
-private val Green = Color(0xFF4CC97A)
-private val Amber = Color(0xFFF5A524)
-private val Red = Color(0xFFEF5350)
-private val SiteColor = mapOf("LinkedIn" to Color(0xFF4A90E2), "Naukri" to Color(0xFF4DC0F2), "Indeed" to Color(0xFF9B7BEA), "Other" to Color(0xFF6B6B6B))
+private val Bg = Color(0xFF16060A)
+private val Card = Color(0xFF240A10)
+private val Line = Color(0xFF3E1620)
+private val Muted = Color(0xFFC09AA0)
+private val Cream = Color(0xFFFBEDEB)
+private val Red = Color(0xFFE9343D)       // logo red: brand colour, applied
+private val Rose = Color(0xFFF59A94)      // ready to auto-apply
+private val Gold = Color(0xFFF3B64A)      // needs you
+private val SiteColor = mapOf("LinkedIn" to Red, "Naukri" to Rose, "Indeed" to Gold, "Other" to Color(0xFF7A4A52))
 
 class MainActivity : ComponentActivity() {
     private var signedIn by mutableStateOf(false)
@@ -63,7 +66,7 @@ class MainActivity : ComponentActivity() {
         signedIn = Api(this).signedIn
         load()
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = Yellow, background = Bg, surface = Card)) {
+            MaterialTheme(colorScheme = darkColorScheme(primary = Red, background = Bg, surface = Card)) {
                 Surface(Modifier.fillMaxSize(), color = Bg) {
                     if (signedIn) Home() else SignIn()
                 }
@@ -102,7 +105,7 @@ class MainActivity : ComponentActivity() {
         var password by remember { mutableStateOf("") }
         var msg by remember { mutableStateOf("") }
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
-            Text("Job Tracker", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Text("Job Tracker", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Cream)
             Text("Sign in with your Jobfolio email and password. The app reads Jobfolio directly, so it keeps working without Claude.",
                 color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp, bottom = 24.dp))
             OutlinedTextField(email, { email = it.trim() }, label = { Text("Email") }, singleLine = true,
@@ -126,7 +129,7 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 enabled = !busy && email.isNotEmpty() && password.isNotEmpty(),
-                colors = ButtonDefaults.buttonColors(containerColor = Yellow, contentColor = Color.Black),
+                colors = ButtonDefaults.buttonColors(containerColor = Red, contentColor = Cream),
                 modifier = Modifier.fillMaxWidth().height(52.dp),
             ) { Text(if (busy) "Signing in…" else "Sign in", fontWeight = FontWeight.Bold) }
         }
@@ -150,15 +153,15 @@ class MainActivity : ComponentActivity() {
                         synced > 0 -> "Synced " + DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH).format(Instant.ofEpochMilli(synced).atZone(zone))
                         else -> ""
                     }, color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { refresh() }) { Text("Refresh", color = Yellow) }
+                    TextButton(onClick = { refresh() }) { Text("Refresh", color = Red) }
                 }
             }
-            item { Section("Needs you", needsYou.size, Amber, "Sign-ins, extra details, declarations or terms. Open the saved link when you're free.") }
-            items(needsYou, key = { "y" + it.id }) { j -> JobRow(j, Amber, applyButton = true) }
-            item { Section("Ready to auto-apply", auto.size, Green, "Simple quick-apply forms. Claude can submit these from your Chrome when you're at your PC or on Remote Control. Ask in Claude when you sit down.") }
-            items(auto, key = { "a" + it.id }) { j -> JobRow(j, Green, applyButton = false) }
-            item { Section("Applied today", appliedToday.size, Yellow, null) }
-            items(appliedToday, key = { "t" + it.id }) { j -> JobRow(j, Yellow, applyButton = false, sub = if (j.appliedBy == "claude") "Applied by Claude" else "Applied") }
+            item { Section("Needs you", needsYou.size, Gold, "Sign-ins, extra details, declarations or terms. Open the saved link when you're free.") }
+            items(needsYou, key = { "y" + it.id }) { j -> JobRow(j, Gold, applyButton = true) }
+            item { Section("Ready to auto-apply", auto.size, Rose, "Simple quick-apply forms. Claude can submit these from your Chrome when you're at your PC or on Remote Control. Ask in Claude when you sit down.") }
+            items(auto, key = { "a" + it.id }) { j -> JobRow(j, Rose, applyButton = false) }
+            item { Section("Applied today", appliedToday.size, Red, null) }
+            items(appliedToday, key = { "t" + it.id }) { j -> JobRow(j, Red, applyButton = false, sub = if (j.appliedBy == "claude") "Applied by Claude" else "Applied") }
             item {
                 TextButton(onClick = { Api(this@MainActivity).signOut(); signedIn = false; JobWidget.updateAll(this@MainActivity) }) {
                     Text("Sign out", color = Muted)
@@ -170,23 +173,26 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun TodayCard(d: Daily) {
         val date = LocalDate.now().format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color.Black).padding(20.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF2C0A12), Color(0xFF14050A)))).padding(20.dp)) {
             Row {
                 Column(Modifier.weight(1f)) {
-                    Text("TODAY · ${date.uppercase()}", color = Muted, fontSize = 12.sp, letterSpacing = 1.5.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Image(painterResource(R.drawable.ic_logo), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text("  TODAY · ${date.uppercase()}", color = Muted, fontSize = 12.sp, letterSpacing = 1.5.sp)
+                    }
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Text(d.applied.toString(), color = Color.White, fontSize = 56.sp, fontWeight = FontWeight.Light)
+                        Text(d.applied.toString(), color = Cream, fontSize = 56.sp, fontWeight = FontWeight.Light)
                         Text("/${d.max}", color = Muted, fontSize = 20.sp, modifier = Modifier.padding(bottom = 12.dp, start = 4.dp))
                     }
-                    Text(d.targetLine, color = Yellow, fontSize = 13.sp)
+                    Text(d.targetLine, color = Red, fontSize = 13.sp)
                 }
                 Rings(d, Modifier.size(110.dp))
             }
             Spacer(Modifier.height(14.dp))
             Dots(d)
             Spacer(Modifier.height(16.dp))
-            Stat("Ready to auto-apply", d.auto, Green)
-            Stat("Needs you", d.you, Amber)
+            Stat("Ready to auto-apply", d.auto, Rose)
+            Stat("Needs you", d.you, Gold)
             Stat("Due in 2 days", d.dueSoon, Red)
             Spacer(Modifier.height(14.dp))
             SiteBar(d)
@@ -200,9 +206,9 @@ class MainActivity : ComponentActivity() {
         Canvas(modifier) {
             val w = 9.dp.toPx()
             listOf(
-                Triple(d.applied / d.max.toFloat(), Yellow, 0),
-                Triple(d.auto / total, Green, 1),
-                Triple(d.you / total, Amber, 2),
+                Triple(d.applied / d.max.toFloat(), Red, 0),
+                Triple(d.auto / total, Rose, 1),
+                Triple(d.you / total, Gold, 2),
             ).forEach { (frac, color, i) ->
                 val inset = w / 2 + i * (w + 4.dp.toPx())
                 val sz = androidx.compose.ui.geometry.Size(size.width - 2 * inset, size.height - 2 * inset)
@@ -220,8 +226,8 @@ class MainActivity : ComponentActivity() {
             val r = 4.dp.toPx()
             for (i in 0 until d.max) {
                 val c = Offset((i % 10) * step + step / 2, (i / 10) * 16.dp.toPx() + 8.dp.toPx())
-                drawCircle(if (i < d.applied) Yellow else Color(0xFF2E2E2E), r, c)
-                if (i == d.min - 1 && i >= d.applied) drawCircle(Yellow, r + 2.dp.toPx(), c, style = Stroke(1.5.dp.toPx()))
+                drawCircle(if (i < d.applied) Red else Line, r, c)
+                if (i == d.min - 1 && i >= d.applied) drawCircle(Red, r + 2.dp.toPx(), c, style = Stroke(1.5.dp.toPx()))
             }
         }
     }
@@ -232,8 +238,8 @@ class MainActivity : ComponentActivity() {
             Box(Modifier.size(22.dp).clip(CircleShape).background(color.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(color))
             }
-            Text(label.uppercase(), color = Color.White, fontSize = 12.sp, letterSpacing = 1.2.sp, modifier = Modifier.padding(start = 12.dp).weight(1f))
-            Text(n.toString(), color = Color.White, fontSize = 22.sp)
+            Text(label.uppercase(), color = Cream, fontSize = 12.sp, letterSpacing = 1.2.sp, modifier = Modifier.padding(start = 12.dp).weight(1f))
+            Text(n.toString(), color = Cream, fontSize = 22.sp)
         }
         HorizontalDivider(color = Line)
     }
@@ -263,7 +269,7 @@ class MainActivity : ComponentActivity() {
         Column(Modifier.padding(top = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(color))
-                Text("  $title", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text("  $title", color = Cream, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Text("  $n", color = Muted, fontSize = 16.sp)
             }
             if (note != null) Text(note, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
@@ -280,11 +286,11 @@ class MainActivity : ComponentActivity() {
         }
         val soon = due != null && !due.isAfter(LocalDate.now().plusDays(2))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Card).padding(14.dp)) {
-            Text(j.role.ifEmpty { "Position not captured" }, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(j.role.ifEmpty { "Position not captured" }, color = Cream, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(listOfNotNull(j.company.ifEmpty { null }, j.site, sub).joinToString(" · "), color = Muted, fontSize = 13.sp)
             if (dueText != null) Text(dueText, color = if (soon) Red else color, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 2.dp))
             if (j.link.startsWith("http") || applyButton) Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (j.link.startsWith("http")) OutlinedButton(onClick = { open(j.link) }) { Text("Open link", color = Color.White) }
+                if (j.link.startsWith("http")) OutlinedButton(onClick = { open(j.link) }) { Text("Open link", color = Cream) }
                 if (applyButton) Button(
                     onClick = {
                         saving = true
@@ -295,7 +301,7 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     enabled = !saving,
-                    colors = ButtonDefaults.buttonColors(containerColor = Yellow, contentColor = Color.Black),
+                    colors = ButtonDefaults.buttonColors(containerColor = Red, contentColor = Cream),
                 ) { Text(if (saving) "Saving…" else "I applied") }
             }
         }

@@ -1,6 +1,6 @@
 # Job Tracker (Android app and widget)
 
-A small Android app and home screen widget for Jobfolio's daily apply plan. It signs in with your Jobfolio email and password and reads and writes the same Supabase backend as the web app, so the two always agree, and it keeps working without any Claude plan.
+A small Android app, branded with the red griffin logo, and home screen widget for Jobfolio's daily apply plan. It signs in with your Jobfolio email and password and reads and writes the same Supabase backend as the web app, so the two always agree, and it keeps working without any Claude plan.
 
 - **Widget (4x2):** today's applications against your daily target (minimum and target from Jobfolio Settings, default 10 and 20), how many jobs are ready to auto-apply, how many need you, how many are due within 2 days, and the split across LinkedIn, Naukri, Indeed and others.
 - **App:** the same numbers, plus lists of jobs that need you (with Open link and I applied), jobs ready to auto-apply, and jobs applied today.
