@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -37,17 +37,20 @@ jobs:
           BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
           cp "$ANDROID_HOME/build-tools/$BT/lib/apksigner.jar" out/apksigner.jar
 
-      - uses: actions/upload-artifact@v4
+      # A draft release: only you can see it, and no tag is made until it is published.
+      - name: Keep the install file as a draft release
+        uses: softprops/action-gh-release@v2
         with:
-          name: jobtracker-${{ github.run_number }}
-          path: android/out/*
-          retention-days: 7
+          draft: true
+          tag_name: jobtracker-1.0.${{ github.run_number }}
+          name: Job Tracker 1.0.${{ github.run_number }} (unsigned)
+          files: android/out/*
 
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - name: Keep the log if the build failed
+        if: failure()
+        uses: softprops/action-gh-release@v2
         with:
-          name: log-${{ github.run_number }}
-          path: |
-            android/build.log
-            android/app/build/reports/tests/
-          retention-days: 7
+          draft: true
+          tag_name: jobtracker-log-${{ github.run_number }}
+          name: Job Tracker build log ${{ github.run_number }}
+          files: android/build.log

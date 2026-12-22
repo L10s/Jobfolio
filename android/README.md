@@ -22,4 +22,4 @@ Only applications that went in count toward the target. Jobs waiting on you do n
 The counting rules match `laneOf` and `dailyStats` in `lib.js`; `app/src/test` and `test/daily.test.js` check the same cases.
 
 ## Build
-GitHub Actions builds an unsigned APK on every push that touches `android/`. It is signed outside the repo with a fixed key, so updates install over each other.
+GitHub Actions builds an unsigned APK on every push that touches `android/`. The APK is kept on a draft release (visible only to the repo owner) and signed outside the repo with a fixed key, so updates install over each other.
