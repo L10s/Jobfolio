@@ -62,8 +62,8 @@ data class Daily(
     /** One line about the target. Only applications that went in count. */
     val targetLine: String
         get() = when {
-            applied >= max -> "Target reached: $applied applied today"
-            applied >= min -> "Minimum reached. ${max - applied} more to $max"
+            applied >= max -> "Target reached"
+            applied >= min -> "${max - applied} more to reach $max"
             else -> "${min - applied} more to reach $min"
         }
 }
