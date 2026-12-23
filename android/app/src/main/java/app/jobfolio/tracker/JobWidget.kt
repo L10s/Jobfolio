@@ -6,15 +6,12 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
 import android.widget.RemoteViews
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Home screen widget: today's applications against the target, what's ready to auto-apply, what needs you, and the site split. */
+/** Home screen widget: today's applications against the target, what's ready to auto-apply and what needs you. */
 class JobWidget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
         ids.forEach { mgr.updateAppWidget(it, views(ctx)) }
@@ -22,53 +19,27 @@ class JobWidget : AppWidgetProvider() {
     }
 
     companion object {
-        const val RED = 0xFFE9343D.toInt()
-        const val DIM = 0xFF3E1620.toInt()
-
         fun updateAll(ctx: Context) {
             val mgr = AppWidgetManager.getInstance(ctx)
             val ids = mgr.getAppWidgetIds(ComponentName(ctx, JobWidget::class.java))
             if (ids.isNotEmpty()) ids.forEach { mgr.updateAppWidget(it, views(ctx)) }
         }
 
-        fun views(ctx: Context): RemoteViews {
+        fun views(ctx: Context): RemoteViews = build(ctx, Repo.daily(ctx), Api(ctx).signedIn, LocalDate.now())
+
+        fun build(ctx: Context, d: Daily, signedIn: Boolean, today: LocalDate): RemoteViews {
             val v = RemoteViews(ctx.packageName, R.layout.widget_root)
-            val d = Repo.daily(ctx)
-            val date = LocalDate.now().format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)).uppercase()
-            v.setTextViewText(R.id.w_date, "TODAY · $date")
+            val dp = ctx.resources.displayMetrics.density
+            v.setTextViewText(R.id.w_date, "Today · " + today.format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)))
+            v.setTextViewText(R.id.w_target, if (signedIn) d.targetLine else "Open the app to sign in")
             v.setTextViewText(R.id.w_applied, d.applied.toString())
-            v.setTextViewText(R.id.w_of, "/${d.max}")
-            v.setTextViewText(R.id.w_target, if (Api(ctx).signedIn) d.targetLine else "Open the app to sign in")
-            v.setImageViewBitmap(R.id.w_dots, dots(ctx, d.applied, d.min, d.max))
             v.setTextViewText(R.id.w_auto, d.auto.toString())
             v.setTextViewText(R.id.w_you, d.you.toString())
-            v.setTextViewText(R.id.w_due, d.dueSoon.toString())
-            v.setTextViewText(R.id.w_sites, Stats.SITES.filter { d.sites.getValue(it) > 0 }
-                .joinToString("  ·  ") { "$it ${d.sites.getValue(it)}" }.ifEmpty { "No jobs lined up today" })
+            v.setTextViewText(R.id.w_you_lbl, if (d.dueSoon > 0) "need you · ${d.dueSoon} due" else "need you")
+            v.setImageViewBitmap(R.id.w_rings, Look.rings(d, (180 * dp).toInt(), 26 * dp))
             val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-            v.setOnClickPendingIntent(R.id.w_root, open)
+            v.setOnClickPendingIntent(android.R.id.background, open)
             return v
-        }
-
-        /** One dot per application up to the target: red = applied, ringed dot = the daily minimum. */
-        fun dots(ctx: Context, applied: Int, min: Int, max: Int): Bitmap {
-            val dp = ctx.resources.displayMetrics.density
-            val cols = 10
-            val rows = (max + cols - 1) / cols
-            val r = 3.5f * dp
-            val step = 11f * dp
-            val bmp = Bitmap.createBitmap((cols * step).toInt(), (rows * step).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-            val c = Canvas(bmp)
-            val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-            val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.5f * dp; color = RED }
-            for (i in 0 until max) {
-                val x = (i % cols) * step + step / 2
-                val y = (i / cols) * step + step / 2
-                fill.color = if (i < applied) RED else DIM
-                c.drawCircle(x, y, r, fill)
-                if (i == min - 1 && i >= applied) c.drawCircle(x, y, r + 1.2f * dp, ring)
-            }
-            return bmp
         }
     }
 }

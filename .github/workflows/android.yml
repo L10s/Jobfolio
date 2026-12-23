@@ -26,13 +26,15 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      - name: Test and build the install file (unsigned)
+      - name: Test, draw the screens, and build the install file (unsigned)
         env:
           VERSION_CODE: ${{ github.run_number }}
         run: |
           set -o pipefail
-          gradle testDebugUnitTest assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+          gradle recordPaparazziDebug assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
           mkdir -p out
+          # Pictures of the app screens and the widget, to compare with the reference widgets.
+          for f in app/src/test/snapshots/images/*.png; do cp "$f" "out/screen-$(basename "$f" | sed 's/.*ScreensTest_//')"; done
           cp app/build/outputs/apk/release/*.apk "out/JobTracker-1.0.${{ github.run_number }}-unsigned.apk"
           BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
           cp "$ANDROID_HOME/build-tools/$BT/lib/apksigner.jar" out/apksigner.jar

@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- From the griffin logo: brand red and maroon, with a dark maroon base and warm accents. -->
+    <!-- Black cards and white type as in the reference widgets; red from the griffin logo. -->
     <color name="red">#FFE9343D</color>
     <color name="maroon">#FF6F1322</color>
-    <color name="bg">#FF16060A</color>
-    <color name="card">#FF240A10</color>
-    <color name="line">#FF3E1620</color>
-    <color name="muted">#FFC09AA0</color>
-    <color name="cream">#FFFBEDEB</color>
-    <color name="rose">#FFF59A94</color>
-    <color name="gold">#FFF3B64A</color>
+    <color name="bg">#FF000000</color>
+    <color name="card">#FF141416</color>
+    <color name="text">#FFFFFFFF</color>
+    <color name="muted">#FF8E8E93</color>
 </resources>
