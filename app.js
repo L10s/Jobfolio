@@ -31,7 +31,7 @@
   const FIELD_KEYS = FIELDS.map((f) => f.k);
   const DRAFT_FIELDS = ['company', 'role', 'recruiterName', 'skills', 'description'];
 
-  const DEFAULT_PROFILE = { name: '', weeklyGoal: '10', phone: '', linkedin: '', summary: '', skills: '', certs: '', extra: '', resume: null };
+  const DEFAULT_PROFILE = { name: '', weeklyGoal: '10', dailyMin: '10', dailyMax: '20', phone: '', linkedin: '', summary: '', skills: '', certs: '', extra: '', resume: null };
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -340,7 +340,7 @@
     const minLpa = parseFloat(f.salary);
     return state.jobs
       .filter((j) => L.section(j) === state.section)
-      .filter((j) => state.filter === 'all' || (state.filter === 'followup' ? isDue(j) : state.filter === 'attention' ? L.procState(j).proc === 'attention' : state.filter === 'ready_review' ? L.procState(j).proc === 'ready' : state.filter === 'agent' ? !!j.agent : j.status === state.filter))
+      .filter((j) => state.filter === 'all' || (state.filter === 'followup' ? isDue(j) : state.filter === 'attention' ? L.procState(j).proc === 'attention' : state.filter === 'ready_review' ? L.procState(j).proc === 'ready' : state.filter === 'agent' ? !!j.agent : state.filter === 'lane_auto' ? L.laneOf(j) === 'auto' : state.filter === 'lane_you' ? L.laneOf(j) === 'you' : j.status === state.filter))
       .filter((j) => !q || [j.company, j.role, j.recruiterName, j.email, j.skills, j.notes, j.location].join(' ').toLowerCase().includes(q))
       .filter((j) => !f.source || j.source === f.source)
       .filter((j) => { if (isNaN(minLpa)) return true; const s = L.parseSalaryLpa(j.salary); return !!s && s.max >= minLpa; })
@@ -378,6 +378,14 @@
     return `<button class="av-btn ${cls || ''}" data-act="toggle-view" aria-label="Switch to ${to === 'phone' ? 'phone' : 'laptop'} view" title="Switch to ${to === 'phone' ? 'phone' : 'laptop'} view"><span class="av-l">${esc(initial)}</span><span class="av-b">${ico(to, 11)}</span></button>`;
   }
 
+  function todayStats() {
+    const n = (v, d) => Math.max(1, parseInt(v, 10) || d);
+    return L.dailyStats(state.jobs.filter((j) => !j.archived), Date.now(), n(state.profile.dailyMin, 10), n(state.profile.dailyMax, 20));
+  }
+  function todayLine() {
+    const t = todayStats();
+    return `Today <b>${t.applied}/${t.max}</b> applied${t.applied < t.min ? ' (minimum ' + t.min + ')' : ''} · ${t.auto} ready to auto-apply · ${t.you} need you`;
+  }
   function renderHero() {
     const box = $('#hero'); if (!box) return;
     const J = state.jobs.filter((j) => !j.archived);
@@ -405,6 +413,7 @@
         <div class="rp-bar">${avBtn('rp-av')}<div class="rp-hello">${esc(hello)}</div><button class="rp-bell" data-act="settings-open" aria-label="Profile settings">${ico('gear', 20)}</button></div>
         <div class="rp-label">Applied this week</div>
         <div class="rp-big">${week}<span>/${goal}</span></div>
+        <div class="rp-sub rp-today">${todayLine()}</div>
         <div class="rp-sub">${submitted} applied in total · ${J.filter(L.hasResponse).length} replies${streak ? ' · ' + streak + '-day streak' : ''}</div>
         <div class="rp-pipe"><div><b>${total}</b><small>Saved</small></div><div><b>${submitted}</b><small>Applied</small></div><div><b>${intN}</b><small>Interviews</small></div><div><b>${J.filter((x) => x.status === 'offer').length}</b><small>Offers</small></div></div>
         <div class="rp-acts">${round('add-open', '', 'plus', 'Add job', true)}${round('secs', 'data-sec="inbox"', 'inbox', 'Inbox', false, J.filter((x) => L.section(x) === 'inbox').length || '')}${round('goto-followups', '', 'cal', 'Follow-ups', false, dueN || '')}${round('page', 'data-page="insights"', 'chart', 'Insights')}</div>
@@ -474,6 +483,7 @@
     J.filter(isDue).forEach((j) => items.push({ j, tone: 'bad', text: 'Follow up now', sub: j.followUpAt ? 'Due ' + dateOnly(j.followUpAt) : 'No reply after 5 days' }));
     J.filter((j) => j.nextAction && j.nextActionAt && j.nextActionAt <= soon).forEach((j) => items.push({ j, tone: j.nextActionAt < today ? 'bad' : 'warn', text: j.nextAction, sub: 'By ' + dateOnly(j.nextActionAt) }));
     J.forEach((j) => { const t = upcomingOf(j); if (t && t - Date.now() < 7 * DAY) items.push({ j, tone: 'ok', text: 'Interview ' + new Date(t).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }), sub: '' }); });
+    J.forEach((j) => { if (L.laneOf(j) !== 'you') return; [['earlyBird', 'Early-bird closes'], ['deadline', 'Apply by']].forEach(([k, l]) => { const d = String(j[k] || '').slice(0, 10); if (d && d >= today && d <= soon) items.push({ j, tone: d === today ? 'bad' : 'warn', text: l + ' ' + dateOnly(d), sub: 'Needs you' }); }); });
     J.filter((j) => L.section(j) === 'inbox' && L.procState(j).proc === 'attention').forEach((j) => items.push({ j, tone: 'warn', text: 'Needs attention', sub: L.procState(j).issues[0] || '' }));
     const ready = J.filter((j) => L.section(j) === 'inbox' && L.procState(j).proc === 'ready').length;
     return { items, ready };
@@ -624,6 +634,8 @@
       h += chip('ready_review', 'Ready for review', ready) + chip('attention', 'Needs attention', att, att ? 'due' : '');
       const ag = mine.filter((j) => j.agent).length;
       if (ag || state.filter === 'agent') h += chip('agent', 'Found by Claude', ag);
+      const la = mine.filter((j) => L.laneOf(j) === 'auto').length, ly = mine.filter((j) => L.laneOf(j) === 'you').length;
+      h += chip('lane_auto', 'Auto-apply ready', la) + chip('lane_you', 'Needs you', ly);
     }
     if (state.section !== 'archive') h += L.STATUSES.filter((s) => (state.section === 'inbox' ? L.INBOX_STATUSES : L.TRACK_STATUSES).includes(s.id) && (counts[s.id] || state.filter === s.id)).map((s) => chip(s.id, s.label, counts[s.id])).join('');
     if (state.section === 'tracking') h += chip('followup', 'Follow-ups', due, due ? 'due' : '');
@@ -653,11 +665,13 @@
   }
 
   const procTag = (j) => { const p = L.procState(j).proc; return `<span class="tag proc-${p}">${{ ready: 'Ready for review', attention: 'Needs attention', processing: 'Processing', failed: 'Failed' }[p]}</span>`; };
+  const LANE_LABEL = { auto: 'Auto-apply ready', you: 'Needs you' };
+  const laneChip = (j) => { const l = L.laneOf(j); return l ? `<span class="ic-chip lane-${l}">${LANE_LABEL[l]}</span>` : ''; };
   function inboxCard(j, hero) {
     const ps = L.procState(j), lab = { ready: 'Ready for review', attention: 'Needs attention', processing: 'Processing', failed: 'Failed' }[ps.proc];
     const facts = [j.location, j.workMode, j.salary].filter(Boolean).join(' · ');
     return `<button class="icard ${hero ? 'hero' : ''} ${ps.proc} ${state.sel === j.id ? 'sel' : ''}" data-act="open" data-id="${j.id}">
-      <span class="ic-tags"><span class="ic-chip">${lab}</span>${j.agent ? `<span class="ic-chip agent">Claude${j.agent.fit ? ' · ' + esc(j.agent.fit) + ' fit' : ''}</span>` : ''}<span class="ic-chip soft">${esc(j.source || 'Saved')}</span><span class="ic-when">${esc(rel(j.createdAt))}</span></span>
+      <span class="ic-tags"><span class="ic-chip">${lab}</span>${j.agent ? `<span class="ic-chip agent">Claude${j.agent.fit ? ' · ' + esc(j.agent.fit) + ' fit' : ''}</span>` : ''}${laneChip(j)}<span class="ic-chip soft">${esc(j.source || 'Saved')}</span><span class="ic-when">${esc(rel(j.createdAt))}</span></span>
       <span class="ic-title">${esc(j.role || 'Position not captured')}</span>
       <span class="ic-sub">${esc(coLabel(j))}${TYPE_SHORT[j.companyType] ? ' · ' + esc(TYPE_SHORT[j.companyType]) : ''}</span>
       <span class="ic-foot"><span>${esc(facts || (ps.issues[0] || ''))}</span><span>${j.email ? esc(j.email) : j.applyVia === 'portal' && j.link ? 'Apply on ' + esc(j.applyOn || j.source || 'site') : 'No email yet'}</span></span>
@@ -731,8 +745,14 @@
     const custom = j.resumeCustom;
     const canApply = !j.archived && ['new', 'interested', 'ready', 'on_hold'].includes(j.status);
     const attHtml = (j.attachments || []).length ? `<div class="sect"><h4>Shared files</h4>${j.attachments.map((a) => `<div class="att"><span class="grow">${esc(a.name)}</span><button class="btn sm" data-act="open-att" data-aid="${a.id}">Open</button></div>`).join('')}<p class="legend">Original files are kept. ${j.attachments.some((a) => !a.read) ? 'Text is read from them in the background when the server has an AI key.' : 'Text was read from them.'}</p></div>` : '';
+    const planHtml = canApply ? `<div class="sect"><h4>Apply plan</h4><div class="form-grid">
+      <label><span class="lbl"><span>Who applies</span></span><select data-field="lane"><option value="you" ${j.lane !== 'auto' ? 'selected' : ''}>Needs you</option><option value="auto" ${j.lane === 'auto' ? 'selected' : ''}>Claude can auto-apply at your PC</option></select></label>
+      <label><span class="lbl"><span>Apply by</span></span><input type="date" data-field="deadline" value="${esc(String(j.deadline || '').slice(0, 10))}"></label>
+      <label><span class="lbl"><span>Early-bird by</span></span><input type="date" data-field="earlyBird" value="${esc(String(j.earlyBird || '').slice(0, 10))}"></label>
+    </div><p class="legend">Auto-apply is for simple quick-apply forms. Claude submits them from your own Chrome when you are at your PC or on Remote Control. Anything with a sign-in, extra details, a declaration or terms needs you. The Job Tracker widget reminds you before these dates.</p></div>` : '';
     return `
     ${attHtml}
+    ${planHtml}
     <div class="sect"><h4>Opportunity</h4>
       <div class="form-grid">${FIELDS.map((f) => fieldHtml(j, f)).join('')}</div>
       <p class="legend">Details come only from the post text you gave me or from you. Nothing is guessed or looked up, and anything missing stays "Not disclosed".</p>
@@ -1184,7 +1204,7 @@
       case 'notify-enable': try { const p = await Notification.requestPermission(); toast(p === 'granted' ? 'Desktop reminders are on' : 'Notifications are blocked in this browser'); if (p === 'granted') remindDue(); } catch (err) { toast('This browser does not support notifications'); } break;
       case 'goto-followups': state.page = 'tracking'; state.section = 'tracking'; state.filter = 'followup'; saveUi(); render(); break;
       case 'set-status': if (j) setStatus(j, t.dataset.s, 'Updated by you'); break;
-      case 'agent-applied': if (j) { if (!j.appliedVia && j.applyOn) j.appliedVia = APPLIED_VIA.includes(j.applyOn) ? j.applyOn : 'Company website'; if (j.agent) j.agent = Object.assign({}, j.agent, { state: 'Applied by you' }); if (j.nextAction && /apply/i.test(j.nextAction)) { j.nextAction = ''; j.nextActionAt = ''; } setStatus(j, 'applied', 'Applied by you (found by Claude)'); } break;
+      case 'agent-applied': if (j) { j.appliedBy = 'you'; if (!j.appliedVia && j.applyOn) j.appliedVia = APPLIED_VIA.includes(j.applyOn) ? j.applyOn : 'Company website'; if (j.agent) j.agent = Object.assign({}, j.agent, { state: 'Applied by you' }); if (j.nextAction && /apply/i.test(j.nextAction)) { j.nextAction = ''; j.nextActionAt = ''; } setStatus(j, 'applied', 'Applied by you (found by Claude)'); } break;
       case 'open-att': if (j) openAttachment(j, t.dataset.aid); break;
       case 'copy-bmk': { const v = $('#bmk').value; if (v && await copyText(v)) toast('Bookmark code copied'); break; }
       case 'copy-cap': { const v = $('#capUrl').value; if (v && await copyText(v)) toast('Link copied'); break; }

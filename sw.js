@@ -1,4 +1,4 @@
-const CACHE = 'jobfolio-v7';
+const CACHE = 'jobfolio-v8';
 const ASSETS = ['./', './index.html', './style.css', './config.js', './supabase.min.js', './lib.js', './sync-core.js', './cloud.js', './gmail.js', './ai.js', './app.js', './logo.jpg', './favicon.png', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

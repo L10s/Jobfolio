@@ -591,6 +591,40 @@
     return null;
   }
 
+  // ---------- daily apply plan (shared with the Android widget, which repeats these rules) ----------
+  // lane: 'auto' = simple quick-apply Claude can submit from your Chrome when you are at the PC,
+  //       'you'  = needs you (sign-ins, extra details, declarations or terms). Unset counts as 'you'.
+  const SKIP_LANE = ['not_interested', 'on_hold', 'withdrawn'];
+  function laneOf(j) {
+    if (!j || j.archived || j.deleted || isSubmitted(j) || SKIP_LANE.includes(j.status)) return null;
+    return j.lane === 'auto' ? 'auto' : 'you';
+  }
+  function siteOf(j) {
+    const s = String((j && (j.source || j.applyOn)) || '').toLowerCase();
+    return /linkedin/.test(s) ? 'LinkedIn' : /naukri/.test(s) ? 'Naukri' : /indeed/.test(s) ? 'Indeed' : 'Other';
+  }
+  function appliedTime(j) {
+    const ts = (j.history || []).filter((h) => h.t === 'status' && /^applied$/i.test(h.s || h.label || '')).map((h) => h.at);
+    if (j.appliedAt) ts.push(typeof j.appliedAt === 'number' ? j.appliedAt : Number(j.appliedAt) || Date.parse(j.appliedAt) || 0);
+    return ts.filter(Boolean).sort((x, y) => x - y)[0] || 0;
+  }
+  // Today's counts. Only applications that went in count toward the target; jobs waiting on you do not.
+  function dailyStats(jobs, now, min, max) {
+    const t = new Date(now || Date.now()), today = todayStr(t), soon = addDays(today, 2);
+    const out = { applied: 0, byClaude: 0, auto: 0, you: 0, dueSoon: 0, sites: { LinkedIn: 0, Naukri: 0, Indeed: 0, Other: 0 }, min: min || 10, max: max || 20 };
+    (jobs || []).forEach((j) => {
+      if (j.deleted) return;
+      const a = isSubmitted(j) ? appliedTime(j) : 0;
+      if (a && todayStr(new Date(a)) === today) { out.applied++; if (j.appliedBy === 'claude') out.byClaude++; out.sites[siteOf(j)]++; return; }
+      const lane = laneOf(j);
+      if (!lane) return;
+      out[lane]++; out.sites[siteOf(j)]++;
+      const due = [j.deadline, j.earlyBird].filter(Boolean).map((d) => String(d).slice(0, 10)).sort()[0];
+      if (lane === 'you' && due && due <= soon) out.dueSoon++;
+    });
+    return out;
+  }
+
   const MAIL_QUERY = 'from:(naukri.com OR indeed.com OR linkedin.com OR foundit.in OR monsterindia.com OR instahyre.com OR wellfound.com OR glassdoor.com OR shine.com OR timesjobs.com OR apna.co OR hirist.tech OR cutshort.io OR iimjobs.com OR internshala.com OR greenhouse.io OR lever.co OR myworkday.com OR workday.com OR smartrecruiters.com OR icims.com OR ashbyhq.com OR taleo.net OR successfactors.com OR zohorecruit.com OR keka.com) OR subject:("your application" OR "thank you for applying" OR "thanks for applying" OR "application received" OR "application status" OR "application update" OR "application was sent" OR "application submitted" OR "you applied" OR interview OR shortlisted OR "offer letter")';
 
   const api = {
@@ -598,6 +632,7 @@
     extractProfile, parseShare, findDuplicate, linkKey, parseSalaryLpa, assessMatch, matchSkills, parseList,
     buildDraft, buildFollowup, mailtoUrl, classifyEmail, followupDue, coLabel,
     classifyMail, parseMailJob, matchMailJob, platformOf, fromParts, MAIL_QUERY, buildMime, b64url, toB64, fromB64Url, extractText, domainOf, uid, todayStr, addDays,
+    laneOf, siteOf, appliedTime, dailyStats,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.JobLib = api;

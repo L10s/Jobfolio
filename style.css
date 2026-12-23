@@ -594,6 +594,9 @@ body { background-repeat: no-repeat; background-attachment: fixed; }
 .ic-tags { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
 .ic-chip { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 8px; background: rgba(255, 140, 80, .22); color: #ff9a62; }
 .ic-chip.soft { background: var(--bg2); color: var(--muted); }
+.ic-chip.lane-auto { background: rgba(80, 200, 120, .2); color: #4cc97a; }
+.ic-chip.lane-you { background: rgba(255, 200, 60, .2); color: #e0a800; }
+.rp-today { color: #fff; margin-top: 6px; }
 .icard.attention .ic-chip:first-child { background: var(--accent-soft); color: var(--accent); }
 .ic-when { margin-left: auto; font-size: 12px; color: var(--muted); }
 .ic-title { font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
