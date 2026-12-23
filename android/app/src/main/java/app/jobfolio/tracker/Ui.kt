@@ -137,7 +137,7 @@ fun HomeScreen(
         item { Header("Applied today", s.appliedToday.size, Red, null) }
         item {
             JobList(s.appliedToday, "Nothing sent yet today.") { j ->
-                JobRow(j, s.today, Red, trailing = (if (j.appliedBy == "claude") "Claude" else "You") to White) {}
+                JobRow(j, s.today, Red, trailing = (if (j.appliedBy == "claude") "By Claude" else "By you") to White)
             }
         }
         item {
@@ -150,22 +150,22 @@ fun HomeScreen(
     }
 }
 
-/** The widget, at full size: title and three counts, with the rings running off the corner. */
+/** The widget, at full size: title and three counts on the left, rings running off the corner on the right. */
 @Composable
 private fun TodayCard(d: Daily, today: LocalDate) {
     val density = LocalDensity.current
-    val ringsDp = 190.dp
+    val ringsDp = 176.dp
     val rings = remember(d) { with(density) { Look.rings(d, ringsDp.roundToPx(), 28.dp.toPx()) }.asImageBitmap() }
-    Box(Modifier.fillMaxWidth().height(ringsDp).clip(RoundedCornerShape(28.dp)).background(Card)) {
-        Image(rings, null, Modifier.size(ringsDp).align(Alignment.BottomEnd))
-        Column(Modifier.fillMaxHeight().padding(20.dp)) {
-            Text("Today · ${today.format(dayFmt)}", color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text(d.targetLine, color = Red, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
+    Row(Modifier.fillMaxWidth().height(ringsDp).clip(RoundedCornerShape(28.dp)).background(Card)) {
+        Column(Modifier.weight(1f).fillMaxHeight().padding(start = 20.dp, top = 18.dp, bottom = 18.dp)) {
+            Text("Today · ${today.format(dayFmt)}", color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(d.targetLine, color = Red, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
             Spacer(Modifier.weight(1f))
-            Stat(R.drawable.ic_dot_applied, d.applied, if (d.byClaude > 0) "applied · ${d.byClaude} by Claude" else "applied")
-            Stat(R.drawable.ic_dot_auto, d.auto, "ready to auto-apply")
-            Stat(R.drawable.ic_dot_you, d.you, if (d.dueSoon > 0) "need you · ${d.dueSoon} due soon" else "need you")
+            Stat(R.drawable.ic_dot_applied, d.applied, "applied")
+            Stat(R.drawable.ic_dot_auto, d.auto, "auto-ready")
+            Stat(R.drawable.ic_dot_you, d.you, "need you")
         }
+        Image(rings, null, Modifier.size(ringsDp))
     }
 }
 
@@ -227,6 +227,7 @@ private fun AppliedCard(d: Daily) {
         Column(Modifier.weight(1f)) {
             Text("APPLIED TODAY", color = Muted, fontSize = 12.sp, letterSpacing = 1.4.sp)
             Text(d.applied.toString(), color = White, fontSize = 64.sp, fontWeight = FontWeight.Light, lineHeight = 70.sp)
+            Text(if (d.byClaude > 0) "${d.byClaude} by Claude" else " ", color = Muted, fontSize = 13.sp)
             Spacer(Modifier.height(10.dp))
             Dots(d)
         }
@@ -285,7 +286,7 @@ private fun JobList(jobs: List<Job>, empty: String, row: @Composable (Job) -> Un
 
 /** Fourth reference: round badge, two lines of text, a grey pill at the end. */
 @Composable
-private fun JobRow(j: Job, today: LocalDate, accent: Color, trailing: Pair<String, Color>?, actions: @Composable RowScope.() -> Unit) {
+private fun JobRow(j: Job, today: LocalDate, accent: Color, trailing: Pair<String, Color>?, actions: (@Composable RowScope.() -> Unit)? = null) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Initial(j.site, SiteColor.getValue(j.site), 42.dp)
@@ -297,7 +298,7 @@ private fun JobRow(j: Job, today: LocalDate, accent: Color, trailing: Pair<Strin
                 Text(trailing.first, color = trailing.second, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
         }
-        Row(Modifier.padding(start = 56.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), content = actions)
+        if (actions != null) Row(Modifier.padding(start = 56.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), content = actions)
     }
 }
 
