@@ -8,6 +8,10 @@ A small Android app, branded with the red griffin logo, and home screen widget f
 
 Only applications that went in count toward the target. Jobs waiting on you do not.
 
+## Sign-in
+- **Continue with Google** (Supabase OAuth with PKCE). Google signs you in to the same Jobfolio account when the Gmail address matches. Needs, once, in Supabase: the Google provider turned on with a Google OAuth client, and `app.jobfolio.tracker://login` added to Authentication > URL Configuration > Redirect URLs.
+- Or your Jobfolio email and password.
+
 ## Fields it reads (all inside each job's `data`)
 | Field | Meaning |
 | --- | --- |

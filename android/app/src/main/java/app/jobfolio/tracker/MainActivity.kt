@@ -59,18 +59,45 @@ class MainActivity : ComponentActivity() {
     private var busy by mutableStateOf(false)
     private var error by mutableStateOf("")
     private var synced by mutableStateOf(0L)
+    private var signInMsg by mutableStateOf("")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         signedIn = Api(this).signedIn
         load()
+        handleLogin(intent)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Red, background = Bg, surface = Card)) {
                 Surface(Modifier.fillMaxSize(), color = Bg) {
                     if (signedIn) Home() else SignIn()
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleLogin(intent)
+    }
+
+    /** Google sign-in returns here as app.jobfolio.tracker://login?code=... (or ?error_description=...). */
+    private fun handleLogin(intent: Intent?) {
+        val uri = intent?.data ?: return
+        if (uri.scheme != "app.jobfolio.tracker") return
+        val code = uri.getQueryParameter("code")
+        if (code == null) {
+            signInMsg = uri.getQueryParameter("error_description") ?: uri.fragment?.let { Uri.parse("x://h?$it").getQueryParameter("error_description") } ?: "Google sign-in didn't finish. Try again."
+            return
+        }
+        busy = true; signInMsg = ""
+        lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                try { Api(this@MainActivity).finishGoogle(code); Repo.refresh(this@MainActivity); true }
+                catch (e: Exception) { signInMsg = "Google sign-in didn't finish. Try again."; false }
+            }
+            busy = false
+            if (ok) { signedIn = true; load() }
         }
     }
 
@@ -103,35 +130,41 @@ class MainActivity : ComponentActivity() {
     private fun SignIn() {
         var email by remember { mutableStateOf("") }
         var password by remember { mutableStateOf("") }
-        var msg by remember { mutableStateOf("") }
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
             Text("Job Tracker", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Cream)
-            Text("Sign in with your Jobfolio email and password. The app reads Jobfolio directly, so it keeps working without Claude.",
+            Text("Sign in to your Jobfolio account. The app reads Jobfolio directly, so it keeps working without Claude.",
                 color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp, bottom = 24.dp))
+            Button(
+                onClick = { signInMsg = ""; startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Api(this@MainActivity).googleUrl()))) },
+                enabled = !busy,
+                colors = ButtonDefaults.buttonColors(containerColor = Red, contentColor = Cream),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+            ) { Text(if (busy) "Signing in…" else "Continue with Google", fontWeight = FontWeight.Bold) }
+            Text("Or use your Jobfolio email and password", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
             OutlinedTextField(email, { email = it.trim() }, label = { Text("Email") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(password, { password = it }, label = { Text("Password") }, singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth())
-            if (msg.isNotEmpty()) Text(msg, color = Red, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
+            if (signInMsg.isNotEmpty()) Text(signInMsg, color = Red, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
             Spacer(Modifier.height(20.dp))
             Button(
                 onClick = {
-                    busy = true; msg = ""
+                    busy = true; signInMsg = ""
                     lifecycleScope.launch {
                         val ok = withContext(Dispatchers.IO) {
                             try { Api(this@MainActivity).signIn(email, password); Repo.refresh(this@MainActivity); true }
-                            catch (e: Exception) { msg = if (e is Api.HttpError && e.code == 400) "That email and password didn't match Jobfolio." else "Couldn't reach Jobfolio. Check your connection."; false }
+                            catch (e: Exception) { signInMsg = if (e is Api.HttpError && e.code == 400) "That email and password didn't match Jobfolio." else "Couldn't reach Jobfolio. Check your connection."; false }
                         }
                         busy = false
                         if (ok) { password = ""; signedIn = true; load() }
                     }
                 },
                 enabled = !busy && email.isNotEmpty() && password.isNotEmpty(),
-                colors = ButtonDefaults.buttonColors(containerColor = Red, contentColor = Cream),
+                colors = ButtonDefaults.buttonColors(containerColor = Card, contentColor = Cream),
                 modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) { Text(if (busy) "Signing in…" else "Sign in", fontWeight = FontWeight.Bold) }
+            ) { Text(if (busy) "Signing in…" else "Sign in with password", fontWeight = FontWeight.Bold) }
         }
     }
 

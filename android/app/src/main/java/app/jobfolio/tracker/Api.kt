@@ -1,11 +1,14 @@
 package app.jobfolio.tracker
 
 import android.content.Context
+import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.security.MessageDigest
+import java.security.SecureRandom
 
 /**
  * Talks straight to Jobfolio's own Supabase backend, the same one the web app uses.
@@ -24,6 +27,30 @@ class Api(ctx: Context) {
         val body = JSONObject().put("email", email).put("password", password)
         saveSession(call("POST", "/auth/v1/token?grant_type=password", body.toString(), auth = false))
     }
+
+    /**
+     * Google sign-in through Jobfolio's Supabase (PKCE): open this address in the browser.
+     * Supabase sends the browser back to app.jobfolio.tracker://login?code=..., which finishGoogle() exchanges.
+     * Google signs you in to the same Jobfolio account when the Gmail address matches.
+     */
+    fun googleUrl(): String {
+        val bytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
+        val verifier = b64(bytes)
+        prefs.edit().putString("verifier", verifier).apply()
+        val challenge = b64(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
+        return Config.SUPABASE_URL + "/auth/v1/authorize?provider=google" +
+            "&redirect_to=" + URLEncoder.encode(REDIRECT, "UTF-8") +
+            "&code_challenge=$challenge&code_challenge_method=s256"
+    }
+
+    fun finishGoogle(code: String) {
+        val verifier = prefs.getString("verifier", null) ?: throw HttpError(400, "Sign-in expired. Try again.")
+        val body = JSONObject().put("auth_code", code).put("code_verifier", verifier)
+        saveSession(call("POST", "/auth/v1/token?grant_type=pkce", body.toString(), auth = false))
+        prefs.edit().remove("verifier").apply()
+    }
+
+    private fun b64(b: ByteArray) = Base64.encodeToString(b, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
 
     fun signOut() = prefs.edit().clear().apply()
 
@@ -104,6 +131,8 @@ class Api(ctx: Context) {
         }
     }
 }
+
+const val REDIRECT = "app.jobfolio.tracker://login"
 
 object Config {
     // Public values from Jobfolio's config.js (safe to ship; the data is protected by row-level security).
