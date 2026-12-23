@@ -55,4 +55,6 @@ jobs:
           draft: true
           tag_name: jobtracker-log-${{ github.run_number }}
           name: Job Tracker build log ${{ github.run_number }}
-          files: android/build.log
+          files: |
+            android/build.log
+            android/app/build/test-results/testDebugUnitTest/*.xml

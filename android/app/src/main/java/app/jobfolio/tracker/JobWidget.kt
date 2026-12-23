@@ -27,7 +27,7 @@ class JobWidget : AppWidgetProvider() {
 
         fun views(ctx: Context): RemoteViews = build(ctx, Repo.daily(ctx), Api(ctx).signedIn, LocalDate.now())
 
-        fun build(ctx: Context, d: Daily, signedIn: Boolean, today: LocalDate): RemoteViews {
+        fun build(ctx: Context, d: Daily, signedIn: Boolean, today: LocalDate, tap: Boolean = true): RemoteViews {
             val v = RemoteViews(ctx.packageName, R.layout.widget_root)
             val dp = ctx.resources.displayMetrics.density
             v.setTextViewText(R.id.w_date, "Today · " + today.format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)))
@@ -37,8 +37,10 @@ class JobWidget : AppWidgetProvider() {
             v.setTextViewText(R.id.w_you, d.you.toString())
             v.setTextViewText(R.id.w_you_lbl, if (d.dueSoon > 0) "need you · ${d.dueSoon} due" else "need you")
             v.setImageViewBitmap(R.id.w_rings, Look.rings(d, (180 * dp).toInt(), 26 * dp))
-            val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-            v.setOnClickPendingIntent(android.R.id.background, open)
+            if (tap) {
+                val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+                v.setOnClickPendingIntent(android.R.id.background, open)
+            }
             return v
         }
     }

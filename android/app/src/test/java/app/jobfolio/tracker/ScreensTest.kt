@@ -60,7 +60,7 @@ class ScreensTest {
         val dp = paparazzi.context.resources.displayMetrics.density
         val frame = FrameLayout(paparazzi.context).apply { setBackgroundColor(0xFF3A3A3C.toInt()); setPadding((16 * dp).toInt(), (40 * dp).toInt(), (16 * dp).toInt(), 0) }
         listOf(Triple(day, 380, 180), Triple(day.copy(applied = 14, auto = 2, you = 1, dueSoon = 0), 320, 150)).forEachIndexed { i, (d, w, h) ->
-            val v = JobWidget.build(paparazzi.context, d, true, today).apply(paparazzi.context, frame)
+            val v = JobWidget.build(paparazzi.context, d, true, today, tap = false).apply(paparazzi.context, frame)
             v.layoutParams = FrameLayout.LayoutParams((w * dp).toInt(), (h * dp).toInt()).apply { topMargin = (i * 210 * dp).toInt() }
             frame.addView(v)
         }
